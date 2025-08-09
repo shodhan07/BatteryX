@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BatteryX</title>
+<link rel="icon" type="image/png" href="batteryimg.jpg">
+
+
+<style>
+
+  :root{
+    --bg-grad-1: #0f1724;     
+    --bg-grad-2: #0b2545;     
+    --card-bg: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.06);
+    --text: #e9eef8;
+    --muted: rgba(233,238,248,0.6);
+    --accent-green: #2ee6a6;
+    --accent-amber: #ffb86b;
+    --accent-red: #ff6b6b;
+    --shadow: 0 10px 30px rgba(2,6,23,0.6);
+    --glass-blur: 10px;
+  }
+
+  body.light {
+    --bg-grad-1: #f7fbff;
+    --bg-grad-2: #eef6ff;
+    --card-bg: rgba(255,255,255,0.70);
+    --glass-border: rgba(30,40,60,0.06);
+    --text: #071029;
+    --muted: rgba(7,16,41,0.65);
+    --shadow: 0 8px 24px rgba(12,20,40,0.08);
+    --glass-blur: 8px;
+  }
+
+  /* -------------------------
+     Page layout & background
+     ------------------------- */
+  *{box-sizing: border-box}
+  html,body{
+    height:100%;
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+    color: var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px;
+    transition: background 450ms ease, color 300ms ease;
+  }
+
+  /* subtle animated gradient shift */
+  @keyframes bgShift {
+    0% { filter: hue-rotate(0deg); }
+    50% { filter: hue-rotate(6deg); }
+    100% { filter: hue-rotate(0deg); }
+  }
+  body { animation: bgShift 18s ease-in-out infinite; }
+
+  /* -------------------------
+     Card (glassmorphism)
+     ------------------------- */
+  .card {
+    width: 420px;
+    max-width: calc(100% - 48px);
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+    transition: background 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+  }
+
+  .header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    margin-bottom:18px;
+  }
+
+  .brand {
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+
+  .logo {
+    width:46px;
+    height:46px;
+    border-radius:10px;
+    background: linear-gradient(135deg,#ffffff11, #ffffff09);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    font-size:20px;
+    color:var(--text);
+    box-shadow: inset 0 -6px 18px rgba(255,255,255,0.02);
+  }
+
+  .title {
+    font-size:16px;
+    line-height:1;
+  }
+  .title .name { font-weight:700; display:block; }
+  .title .sub { color:var(--muted); font-size:12px; margin-top:3px; }
+
+  /* theme button */
+  #themeToggle {
+    border: none;
+    background: transparent;
+    color:var(--text);
+    padding:8px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    display:inline-flex;
+    gap:10px;
+    align-items:center;
+    transition: transform 160ms ease, background 250ms ease, color 250ms ease;
+    border:1px solid transparent;
+  }
+  #themeToggle:hover{ transform: translateY(-3px); }
+  #themeToggle .chip {
+    background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    padding:6px 10px;
+    border-radius:8px;
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    border: 1px solid var(--glass-border);
+  }
+
+  /* -------------------------
+     Battery visual
+     ------------------------- */
+  .battery-wrap {
+    margin-top: 6px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+
+  .battery-frame {
+    width: 320px;
+    max-width:100%;
+    height: 86px;
+    border-radius:12px;
+    padding:8px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.05));
+    border:1px solid rgba(255,255,255,0.04);
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 6px 18px rgba(2,6,23,0.25) inset;
+  }
+
+  /* battery body */
+  .battery {
+    position:relative;
+    height:64px;
+    width:220px;
+    border-radius:8px;
+    border:3px solid rgba(255,255,255,0.08);
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+  }
+
+  .battery-tip {
+    position:absolute;
+    right:-16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width:12px;
+    height:30px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(0,0,0,0.08));
+    border-radius:3px;
+    border-left:3px solid rgba(255,255,255,0.03);
+  }
+
+  /* fill (animated width) */
+  .battery-fill {
+    height:100%;
+    width:0%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: width 700ms cubic-bezier(.2,.9,.2,1), box-shadow 350ms ease;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25) inset;
+    position:relative;
+  }
+
+  /* gradient overlay to make fill look polished */
+  .battery-fill::before{
+    content:"";
+    position:absolute;
+    left:0; right:0; top:0; bottom:0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.06));
+    mix-blend-mode: overlay;
+    pointer-events:none;
+  }
+
+  /* percentage overlay */
+  .percentage {
+    position:absolute;
+    width:100%;
+    text-align:center;
+    font-weight:700;
+    color:rgba(6,8,10,0.92);
+    z-index:4;
+    font-size:20px;
+    pointer-events:none;
+  }
+  body.light .percentage { color: rgba(255,255,255,0.95); text-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+  /* status block */
+  .status-row {
+    display:flex;
+    gap:18px;
+    align-items:center;
+    justify-content:center;
+    margin-top:6px;
+  }
+
+  .status-text {
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:0.2px;
+  }
+  .status-sub {
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+  }
+
+  /* charging pulse (glow) */
+  .charging-pulse {
+    animation: pulseGlow 1.2s infinite ease-in-out;
+    box-shadow: 0 8px 30px rgba(46,230,166,0.12), 0 2px 8px rgba(46,230,166,0.06);
+  }
+  @keyframes pulseGlow {
+    0% { filter: blur(0px); transform: translateY(0); }
+    50% { transform: translateY(-2px); filter: blur(0.6px); }
+    100% { transform: translateY(0); filter: blur(0px); }
+  }
+
+  /* lightning icon */
+  .bolt {
+    width:36px;
+    height:36px;
+    display:inline-grid;
+    place-items:center;
+    border-radius:8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border:1px solid rgba(255,255,255,0.03);
+    box-shadow: 0 6px 20px rgba(2,6,23,0.15);
+  }
+
+  .muted-note {
+    margin-top:14px;
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  /* responsive */
+  @media (max-width:420px){
+    .card{padding:18px}
+    .battery-frame{height:78px}
+    .battery{width:170px}
+  }
+</style>
+</head>
+<body>
+
+  <div class="card" role="region" aria-label="Battery monitor">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">BX</div>
+        <div class="title">
+          <span class="name">BatteryX</span>
+          <span class="sub">By Shodhan A K</span>
+        </div>
+      </div>
+
+      <button id="themeToggle" aria-pressed="false" title="Switch theme">
+        <span class="chip" id="chipLabel">🌙 Dark Mode</span>
+      </button>
+    </div>
+
+    <div class="battery-wrap">
+      <div class="battery-frame" aria-hidden="false">
+        <div class="battery" role="img" aria-label="Battery level">
+          <div class="battery-fill" id="batteryFill"></div>
+          <div class="battery-tip" aria-hidden="true"></div>
+          <div class="percentage" id="pctText">--%</div>
+        </div>
+        <div id="bolt" class="bolt" style="margin-left:12px; display:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M13 2L3 14h7l-1 8L21 10h-7l-1-8z" fill="currentColor" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <div>
+          <div class="status-text" id="statusText">Loading…</div>
+          <div class="status-sub" id="subText">Detecting battery</div>
+        </div>
+      </div>
+
+      <div class="muted-note">Real-time status using the Battery Status API</div>
+    </div>
+  </div>
+
+<script>
+  // Theme toggle logic (single button that shows other mode)
+  const themeToggle = document.getElementById('themeToggle');
+  const chipLabel = document.getElementById('chipLabel');
+  function updateThemeButton() {
+    if (document.body.classList.contains('light')) {
+      chipLabel.textContent = '🌙 Dark Mode';
+      themeToggle.setAttribute('aria-pressed','true');
+    } else {
+      chipLabel.textContent = '☀ Light Mode';
+      themeToggle.setAttribute('aria-pressed','false');
+    }
+  }
+  themeToggle.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    updateThemeButton();
+  });
+  updateThemeButton();
+
+  // Battery API wiring
+  const pctText = document.getElementById('pctText');
+  const batteryFill = document.getElementById('batteryFill');
+  const statusText = document.getElementById('statusText');
+  const subText = document.getElementById('subText');
+  const bolt = document.getElementById('bolt');
+
+  function applyFillColor(el, percent) {
+    // Smooth color transition using stops
+    if (percent <= 20) {
+      el.style.background = 'linear-gradient(90deg, var(--accent-red), #ff3b3b)';
+    } else if (percent <= 50) {
+      el.style.background = 'linear-gradient(90deg, var(--accent-amber), #ff8e3b)';
+    } else {
+      el.style.background = 'linear-gradient(90deg, var(--accent-green), #18c37b)';
+    }
+
+    // add subtle inner glow based on percent
+    const glowOpacity = Math.min(0.22, percent / 500);
+    el.style.boxShadow = `0 18px 30px rgba(2,6,23,0.18) inset, 0 6px 28px rgba(0,0,0,0.12)`;
+  }
+
+  if ('getBattery' in navigator) {
+    navigator.getBattery().then(battery => {
+      function render() {
+        const pct = Math.round(battery.level * 100);
+        pctText.textContent = pct + '%';
+        batteryFill.style.width = pct + '%';
+        applyFillColor(batteryFill, pct);
+
+        if (battery.charging) {
+          // charging UI
+          statusText.textContent = 'Charging';
+          subText.textContent = 'Connected to power';
+          bolt.style.display = 'inline-flex';
+          batteryFill.classList.add('charging-pulse');
+        } else {
+          statusText.textContent = (pct <= 20) ? 'Low Battery' : 'Discharging';
+          subText.textContent = battery.charging ? 'Connected' : 'Running on battery';
+          bolt.style.display = 'none';
+          batteryFill.classList.remove('charging-pulse');
+        }
+      }
+
+      // initial render & events
+      render();
+      battery.addEventListener('levelchange', render);
+      battery.addEventListener('chargingchange', render);
+    }).catch(err => {
+      statusText.textContent = 'Unavailable';
+      subText.textContent = 'Battery API not supported';
+      pctText.textContent = '--%';
+      console.warn('Battery API error', err);
+    });
+  } else {
+    // fallback
+    statusText.textContent = 'Unsupported';
+    subText.textContent = 'Open this in a Chromium-based browser';
+    pctText.textContent = '--%';
+  }
+</script>
+</body>
+</html>
